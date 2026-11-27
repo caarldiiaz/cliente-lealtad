@@ -1,0 +1,93 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, build/android-pwa]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Prepare web assets
+        run: |
+          mkdir -p www
+          cp index.html cajero.html recuperar.html cliente.html www/
+          cp manifest.webmanifest sw.js www/
+          cp icon-192.png.png www/
+          cp icon-512.png.png www/
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Configure Android permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+
+          required = [
+              ("uses-permission", "android.permission.INTERNET"),
+              ("uses-permission", "android.permission.CAMERA"),
+              ("uses-permission", "android.permission.VIBRATE"),
+          ]
+          existing = {
+              (node.tag, node.attrib.get(android + "name"))
+              for node in root
+          }
+          for tag, name in required:
+              if (tag, name) not in existing:
+                  node = ET.Element(tag)
+                  node.set(android + "name", name)
+                  root.insert(0, node)
+
+          feature = ET.Element("uses-feature")
+          feature.set(android + "name", "android.hardware.camera")
+          feature.set(android + "required", "false")
+          if not any(n.tag == "uses-feature" and n.attrib.get(android + "name") == "android.hardware.camera" for n in root):
+              root.insert(0, feature)
+
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cliente-lealtad-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
