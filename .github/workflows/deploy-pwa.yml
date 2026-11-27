@@ -27,7 +27,7 @@ jobs:
       - name: Prepare PWA site
         run: |
           mkdir -p dist
-          cp index.html cajero.html recuperar.html cliente.html dist/
+          cp index.html cajero.html recuperar.html dist/
           cp manifest.webmanifest sw.js dist/
           cp icon-192.png.png dist/
           cp icon-512.png.png dist/
