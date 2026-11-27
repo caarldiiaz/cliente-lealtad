@@ -1,10 +1,12 @@
-const CACHE = "buonapp-v1";
+const CACHE = "cliente-lealtad-v2";
 const ASSETS = [
   "./",
   "./index.html",
+  "./cajero.html",
+  "./recuperar.html",
   "./manifest.webmanifest",
-  "./icon-192.png",
-  "./icon-512.png"
+  "./icon-192.png.png",
+  "./icon-512.png.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -15,11 +17,16 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((res) => res || fetch(event.request))
+    caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
 });
