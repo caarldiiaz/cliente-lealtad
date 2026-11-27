@@ -35,7 +35,7 @@ jobs:
       - name: Prepare web assets
         run: |
           mkdir -p www
-          cp index.html cajero.html recuperar.html cliente.html www/
+          cp index.html cajero.html recuperar.html www/
           cp manifest.webmanifest sw.js www/
           cp icon-192.png.png www/
           cp icon-512.png.png www/
